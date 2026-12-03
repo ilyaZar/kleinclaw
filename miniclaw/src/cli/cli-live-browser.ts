@@ -260,6 +260,7 @@ export async function runLiveBrowserCommand(
           configPath: parsed.configPath,
           diagnosticsDir: workspace?.diagnosticsDir,
           logFilePath: parsed.logfilePath,
+          saveDraft: parsed.command === "publish" && parsed.saveDraft,
           workspaceBrowserProfileDir: workspace?.browserProfileDir,
         })
     );

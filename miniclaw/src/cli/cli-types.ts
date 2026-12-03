@@ -59,6 +59,8 @@ export interface CommandResult {
     skipped?: number;
     total: number;
   };
+  // publish --save-draft: site drafts stored without publishing
+  savedDrafts?: number;
   diagnostics?: CommandDiagnostic[];
   version?: string;
   commands?: string[];
@@ -76,6 +78,8 @@ export interface ParsedArgs {
   logfileArg: string | null;
   workspaceMode: "portable" | "xdg" | null;
   keepOldAds: boolean;
+  // publish: store site drafts of new, explicitly selected ads
+  saveDraft: boolean;
   allowLiveBrowser: boolean;
   // seconds to wait for captcha or device verification in the browser
   manualActionTimeout: number;

@@ -36,6 +36,7 @@ import {
 } from "./publish-form/publish-form-shipping-fields.js";
 import {
   checkAndWaitForCaptcha,
+  saveDraftForm,
   submitAdForm,
 } from "./publish-form/publish-form-submit-flow.js";
 import {
@@ -77,11 +78,15 @@ export async function publishAdForm(
     restartDelaySeconds,
     rootUrl,
     saveAdConfig,
+    saveDraft = false,
     scrollPageDown,
     waitForConfirmation,
     waitForImageUpload,
   }: PublishAdFormOptions,
 ): Promise<PublishAdFormResult> {
+  if (saveDraft && ((ad.id ?? null) !== null || mode !== AdUpdateStrategy.Replace)) {
+    throw new Error("saveDraft works only for new ads without an ID");
+  }
   await controller.webOpen(
     publishFormUrl(rootUrl, ad, mode),
     { reloadIfAlreadyOpen: true },
@@ -135,6 +140,14 @@ export async function publishAdForm(
   });
 
   await setDeferredTitleField(controller, ad);
+  if (saveDraft) {
+    // A draft is not published: no ID, timestamps, or hash in the ad config.
+    const draft = await saveDraftForm(controller, {
+      confirmationTimeout,
+      waitForConfirmation,
+    });
+    return { adConfig, adId: null, draft, removedImageCount };
+  }
   const adId = await submitAdForm(controller, ad, {
     configuredAdId: ad.id,
     confirmationTimeout,

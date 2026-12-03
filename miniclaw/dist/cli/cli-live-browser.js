@@ -203,6 +203,7 @@ export async function runLiveBrowserCommand(parsed, createLiveSideEffects, works
                 configPath: parsed.configPath,
                 diagnosticsDir: workspace?.diagnosticsDir,
                 logFilePath: parsed.logfilePath,
+                saveDraft: parsed.command === "publish" && parsed.saveDraft,
                 workspaceBrowserProfileDir: workspace?.browserProfileDir,
             }));
         if (parsed.command === "delete") {

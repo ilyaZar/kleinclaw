@@ -42,6 +42,9 @@ export const CAPTCHA_IFRAME_SELECTOR =
 export const SUBMIT_BUTTON_XPATH =
   "//button[contains(., 'Anzeige aufgeben') or " +
   "contains(., 'Änderungen speichern') or contains(., 'Anzeige speichern')]";
+// Stores a server-side draft (kept 60 days, max 5 per account) without
+// publishing.
+export const DRAFT_BUTTON_XPATH = "//button[contains(., 'Entwurf speichern')]";
 export const IMPRINT_GUIDANCE_SUBMIT_ID = "imprint-guidance-submit";
 export const NO_IMAGE_HINT_BUTTON_XPATH =
   '//button[contains(., "Ohne Bild veröffentlichen")]';

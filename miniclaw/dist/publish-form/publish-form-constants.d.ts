@@ -20,6 +20,7 @@ export declare const IMAGE_MARKER_SELECTOR = "input[name^='adImages'][name$='.ur
 export declare const IMAGE_REMOVE_BUTTON_SELECTOR = "button[aria-label='Bild entfernen']";
 export declare const CAPTCHA_IFRAME_SELECTOR: string;
 export declare const SUBMIT_BUTTON_XPATH: string;
+export declare const DRAFT_BUTTON_XPATH = "//button[contains(., 'Entwurf speichern')]";
 export declare const IMPRINT_GUIDANCE_SUBMIT_ID = "imprint-guidance-submit";
 export declare const NO_IMAGE_HINT_BUTTON_XPATH = "//button[contains(., \"Ohne Bild ver\u00F6ffentlichen\")]";
 export declare const VISIBILITY_UPSELL_SKIP_BUTTON_XPATH = "//button[contains(., \"Ohne Top-Anzeige weiter\") or contains(., \"Ohne Hochschieben weiter\")]";

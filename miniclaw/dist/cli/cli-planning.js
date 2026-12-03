@@ -1,5 +1,6 @@
 import { loadConfigFile } from "../io.js";
 import { loadSelectedAds } from "../selection.js";
+import { assertSaveDraftAds } from "./cli-loaders.js";
 import { noAdsMessage } from "./cli-messages.js";
 import { prepareCommand } from "./cli-parser.js";
 function planAd(ad) {
@@ -59,7 +60,11 @@ export async function planCommand(parsed, { now = new Date() } = {}) {
         adFileOverrides: parsed.adFileOverrides,
         excludeAdsWithId,
         now,
+        ...(parsed.saveDraft ? { ignoreInactive: false } : {}),
     });
+    if (parsed.saveDraft) {
+        assertSaveDraftAds(ads);
+    }
     const needsBrowser = ["publish", "update", "delete", "extend"].includes(parsed.command) && ads.length > 0;
     return {
         ...basePlan,

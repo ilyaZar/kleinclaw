@@ -114,6 +114,46 @@ describe("kleinanzeigen CLI argument builder", () => {
     );
   });
 
+  it("passes saveDraft only with an explicit ad file scope", () => {
+    const scoped = { configPath: "config.yaml", adFileOverrides: ["/ads/lamp/ad.yaml"] };
+    assert.deepEqual(
+      buildKleinanzeigenArgs("publish", { confirm: true, saveDraft: true }, scoped),
+      [
+        "--config=config.yaml",
+        "--logfile=",
+        "--workspace-mode=portable",
+        "--output=json",
+        "--ad-file=/ads/lamp/ad.yaml",
+        "--allow-live-browser",
+        "--manual-action-timeout=300",
+        "publish",
+        "--save-draft",
+      ],
+    );
+    assert.throws(
+      () => buildKleinanzeigenArgs(
+        "publish",
+        { confirm: true, saveDraft: true },
+        { configPath: "config.yaml" },
+      ),
+      /saveDraft requires adConfigPaths or adDirectories/,
+    );
+    for (const extra of [{ selector: "new" }, { keepOld: true }, { adIds: ["1"] }]) {
+      assert.throws(
+        () => buildKleinanzeigenArgs(
+          "publish",
+          { confirm: true, saveDraft: true, ...extra },
+          scoped,
+        ),
+        /saveDraft cannot be combined/,
+      );
+    }
+    assert.throws(
+      () => buildKleinanzeigenArgs("publish", { saveDraft: true }, scoped),
+      /confirm must be true/,
+    );
+  });
+
   it("supports current update and extend selectors", () => {
     assert.deepEqual(
       buildKleinanzeigenArgs(

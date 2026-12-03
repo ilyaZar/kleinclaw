@@ -16,3 +16,9 @@
 - If scoped publish returns `outcome.status: "preflight_failed"` for
   `active`, do not retry publish immediately. Activate, verify, then retry
   scoped publish.
+- When the user wants a site draft instead ("Entwurf speichern", not
+  published), call `kleinanzeigen_publish` with `saveDraft: true`,
+  `confirm: true`, and the same exact `adDirectories` or `adConfigPaths`. No
+  activation is needed; the ad must have no `id`. Do not add `selector`,
+  `selectors`, `adIds`, or `keepOld`. Success shows `outcome.savedDrafts`; on
+  failure do not retry blindly, a draft may exist already (max 5 per account).

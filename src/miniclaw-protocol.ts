@@ -33,6 +33,7 @@ export interface MiniclawResult {
   command: string;
   status: string;
   counts?: Counts;
+  savedDrafts?: number;
   diagnostics: MiniclawDiagnostic[];
   version?: string;
   commands?: string[];
@@ -126,6 +127,13 @@ function parseStringArray(value: unknown): string[] | undefined {
   return value;
 }
 
+function parseSavedDrafts(value: unknown): number {
+  if (!isNonNegativeInteger(value)) {
+    throw new Error("invalid savedDrafts");
+  }
+  return value;
+}
+
 export function parseMiniclawResult(
   stdout: string,
   expectedCommand: string,
@@ -147,6 +155,9 @@ export function parseMiniclawResult(
       command: value.command,
       status: String(value.status),
       counts: parseCounts(value.counts),
+      ...(value.savedDrafts === undefined
+        ? {}
+        : { savedDrafts: parseSavedDrafts(value.savedDrafts) }),
       diagnostics: parseDiagnostics(value.diagnostics),
       version: typeof value.version === "string" ? value.version : undefined,
       commands: parseStringArray(value.commands),

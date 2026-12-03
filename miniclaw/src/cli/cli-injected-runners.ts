@@ -14,6 +14,7 @@ import {
   downloadDoneMessage,
   extendDoneMessage,
   noAdsMessage,
+  saveDraftDoneMessage,
   setCountResult,
   sideEffectDoneMessage,
 } from "./cli-messages.js";
@@ -93,19 +94,24 @@ export async function runInjectedPublishUpdateCommand(
   }
   const { ads, config, publishedAds } = loadedContext;
 
+  const saveDraft = parsed.command === "publish" && parsed.saveDraft;
   const commonOptions = {
     captureError: sideEffects.captureError,
     publishedAds,
     sleep: sideEffects.sleep,
-    waitForPublishingResult: sideEffects.waitForPublishingResult,
+    // a draft is not published, so there is no result to wait for
+    waitForPublishingResult: saveDraft
+      ? undefined
+      : sideEffects.waitForPublishingResult,
   };
   const result = parsed.command === "publish"
     ? await runPublishAdsBatch(ads, {
       ...commonOptions,
-      deleteAd: sideEffects.deleteAd,
+      // a draft never replaces or deletes published ads
+      deleteAd: saveDraft ? undefined : sideEffects.deleteAd,
       deleteOldAds: config.publishing.deleteOldAds,
       deleteOldAdsByTitle: config.publishing.deleteOldAdsByTitle,
-      keepOldAds: parsed.keepOldAds,
+      keepOldAds: saveDraft || parsed.keepOldAds,
       publishAd: sideEffects.publishAd!,
     })
     : await runUpdateAdsBatch(ads, {
@@ -118,12 +124,17 @@ export async function runInjectedPublishUpdateCommand(
     result.succeeded,
     result.failed,
     result.succeeded + result.failed,
-    sideEffectDoneMessage(
-      parsed.command,
-      result.succeeded,
-      result.failed,
-    ),
+    saveDraft
+      ? saveDraftDoneMessage(result.succeeded, result.failed)
+      : sideEffectDoneMessage(
+        parsed.command,
+        result.succeeded,
+        result.failed,
+      ),
   );
+  if (saveDraft && parsed.result) {
+    parsed.result.savedDrafts = result.succeeded;
+  }
   return 0;
 }
 

@@ -93,6 +93,14 @@ describe("kleinanzeigen plugin tools", () => {
       /Ad paths \(20\): drafts\/item-0/,
     );
     assert.match(publishApproval.requireApproval.description, /Keep old ads: true/);
+    const draftApproval = beforeToolCall({
+      params: { adDirectories: ["/ads/drafts/lamp"], confirm: true, saveDraft: true },
+      toolName: "kleinanzeigen_publish",
+    });
+    assert.match(draftApproval.requireApproval.description, /Save as site draft: true/);
+    const publishTool = registeredTools.find(({ tool }) => tool.name === "kleinanzeigen_publish");
+    assert.equal(publishTool.tool.parameters.properties.saveDraft.type, "boolean");
+    assert.equal(publishTool.tool.parameters.additionalProperties, false);
     assert.match(publishApproval.requireApproval.description, /Selector: all/);
     assert.ok(publishApproval.requireApproval.description.length <= 256);
     assert.equal(publishApproval.requireApproval.severity, "warning");

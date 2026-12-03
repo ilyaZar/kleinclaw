@@ -12,6 +12,7 @@ export interface LoadedDownloadCommand {
     effectiveSelector: string;
     savedAds: LoadedAd[];
 }
+export declare function assertSaveDraftAds(ads: readonly LoadedAd[]): void;
 export declare function loadSideEffectAds(parsed: ParsedArgs): Promise<LoadedSideEffectAds>;
 export declare function resolveDownloadDir(config: Config, configPath: string, workspace: Workspace): string;
 export declare function loadDownloadCommand(parsed: ParsedArgs, workspace: Workspace): Promise<LoadedDownloadCommand>;

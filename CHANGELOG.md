@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- save new ads as Kleinanzeigen site drafts without publishing:
+  `kleinanzeigen_publish` `saveDraft: true` / miniclaw `publish --save-draft`
+  fills the form, clicks "Entwurf speichern", and leaves the ad YAML
+  unpublished (no ID, timestamps, or hash); requires an explicit ad file
+  scope, includes inactive ads of that scope, and rejects ads with an ID;
+  structured output reports `savedDrafts`
+
 ## 0.3.0
 
 Adapts KleinClaw and miniclaw to Kleinanzeigen's redesigned (Astro) pages,

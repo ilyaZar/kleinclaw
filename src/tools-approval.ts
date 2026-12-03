@@ -103,6 +103,7 @@ export function buildKleinanzeigenApprovalDescription({
 
   appendScalar(lines, "Include contact", params.includeContact);
   appendScalar(lines, "Keep old ads", params.keepOld);
+  appendScalar(lines, "Save as site draft", params.saveDraft);
   appendScalar(lines, "Selector", params.selector);
   const selectors = Array.isArray(params.selectors) ? params.selectors : [];
   if (selectors.length) {

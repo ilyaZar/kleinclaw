@@ -21,7 +21,7 @@ explicit user confirmation before running them.
 - Read [Ad Authoring](references/ad-authoring.md) before creating or editing
   local ad drafts.
 - Read [Draft Publish Preflight](references/draft-publish-preflight.md) before
-  publishing a drafted ad.
+  publishing a drafted ad or saving it as a Kleinanzeigen site draft.
 - Read [Listing Discovery and Scoping](references/listing-discovery-scoping.md)
   before acting on a specific listing.
 - Read [Browser Behaviour](references/browser-behaviour.md) when diagnosing or
