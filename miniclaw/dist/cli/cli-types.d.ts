@@ -22,6 +22,7 @@ export interface CommandResult {
         skipped?: number;
         total: number;
     };
+    savedDrafts?: number;
     diagnostics?: CommandDiagnostic[];
     version?: string;
     commands?: string[];
@@ -38,6 +39,7 @@ export interface ParsedArgs {
     logfileArg: string | null;
     workspaceMode: "portable" | "xdg" | null;
     keepOldAds: boolean;
+    saveDraft: boolean;
     allowLiveBrowser: boolean;
     manualActionTimeout: number;
     output: "text" | "json";

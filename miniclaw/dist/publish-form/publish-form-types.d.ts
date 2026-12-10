@@ -55,6 +55,9 @@ export interface SubmitAdOptions {
         timeout?: number;
     }) => Promise<void>;
 }
+export interface SaveDraftResult {
+    path: string;
+}
 export interface PublishAdFormOptions extends UploadImagesOptions, CaptchaOptions, SubmitAdOptions {
     adConfig?: Record<string, unknown>;
     adFile: string;
@@ -62,10 +65,12 @@ export interface PublishAdFormOptions extends UploadImagesOptions, CaptchaOption
     mode?: AdUpdateStrategy;
     now?: () => Date;
     rootUrl: string;
+    saveDraft?: boolean;
     saveAdConfig?: (adFile: string, adConfig: Record<string, unknown>) => Promise<void>;
 }
 export interface PublishAdFormResult {
     adConfig?: Record<string, unknown>;
-    adId: number;
+    adId: number | null;
+    draft?: SaveDraftResult;
     removedImageCount: number;
 }

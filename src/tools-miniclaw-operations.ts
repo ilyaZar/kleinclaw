@@ -34,7 +34,10 @@ export function createMiniclawOperationTools(
     operationTool(config, {
       label: "Publish",
       description:
-        "Publish or republish configured ads via miniclaw after explicit user confirmation.",
+        "Publish or republish configured ads via miniclaw after explicit user " +
+        "confirmation. With saveDraft, fill the form for new ads selected via " +
+        "adConfigPaths/adDirectories (also inactive ones) and store a " +
+        "Kleinanzeigen site draft without publishing.",
       operation: "publish",
       parameters: adOperationSchema({
         selector: operationSelectorSchema(
@@ -55,6 +58,13 @@ export function createMiniclawOperationTools(
         keepOld: {
           type: "boolean",
           description: "Keep old ads during republication.",
+        },
+        saveDraft: {
+          type: "boolean",
+          description:
+            "Store a site draft (Entwurf speichern) instead of publishing. " +
+            "Only new ads without an ID; requires adConfigPaths or " +
+            "adDirectories; cannot be combined with adIds, selector(s), or keepOld.",
         },
       }),
     }),

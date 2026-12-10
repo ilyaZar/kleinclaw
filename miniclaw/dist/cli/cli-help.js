@@ -56,6 +56,7 @@ Options:
   --ads=all|due|new|changed|<id(s)>
   --force
   --keep-old
+  --save-draft (publish only; with --ad-file: save new ads as site drafts)
   --ad-file=<PATH> (repeatable)
   --allow-live-browser
   --manual-action-timeout=<SECONDS> (0-1800, default 300)

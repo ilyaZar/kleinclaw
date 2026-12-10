@@ -102,6 +102,10 @@ export function sideEffectDoneMessage(command, succeeded, failed) {
     }
     return `DONE: Processed ${pluralizedAds(succeeded)}`;
 }
+export function saveDraftDoneMessage(saved, failed) {
+    const message = `DONE: Saved ${pluralizedAds(saved)} as site drafts (not published)`;
+    return failed > 0 ? `${message} (${failed} failed)` : message;
+}
 export function deleteDoneMessage(deleted, processed) {
     return `DONE: Deleted ${deleted} of ${pluralizedAds(processed)}`;
 }

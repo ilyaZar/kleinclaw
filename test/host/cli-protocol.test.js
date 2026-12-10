@@ -14,6 +14,12 @@ describe("miniclaw protocol", () => {
     });
 
     assert.equal(parseMiniclawResult(valid, "publish", transport).ok, true);
+    const drafts = valid.replace("}}", "},\"savedDrafts\":1}");
+    assert.equal(parseMiniclawResult(drafts, "publish", transport).result.savedDrafts, 1);
+    assert.equal(
+      parseMiniclawResult(drafts.replace('"savedDrafts":1', '"savedDrafts":-1'), "publish", transport).ok,
+      false,
+    );
     for (const output of [
       "",
       "{}",

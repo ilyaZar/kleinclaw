@@ -12,14 +12,17 @@ import { cleanupExistingImages, uploadImages, } from "./publish-form/publish-for
 import { updateAdConfigAfterPublish, } from "./publish-form/publish-form-metadata.js";
 import { setSpecialAttributes, } from "./publish-form/publish-form-special-attributes.js";
 import { setShipping, } from "./publish-form/publish-form-shipping-fields.js";
-import { checkAndWaitForCaptcha, submitAdForm, } from "./publish-form/publish-form-submit-flow.js";
+import { checkAndWaitForCaptcha, saveDraftForm, submitAdForm, } from "./publish-form/publish-form-submit-flow.js";
 function publishFormUrl(rootUrl, ad, mode) {
     if (mode === AdUpdateStrategy.Modify) {
         return `${rootUrl}/p-anzeige-bearbeiten.html?adId=${ad.id}`;
     }
     return `${rootUrl}/p-anzeige-aufgeben-schritt2.html`;
 }
-export async function publishAdForm(controller, ad, { adConfig, adFile, autoRestart, captchaDetectionTimeout, confirmationTimeout, dismissConsentBanner, imageUploadTimeout, mode = AdUpdateStrategy.Replace, now = () => new Date(), onManualCaptcha, onPaymentForm, quickDomTimeout, recoverAdId, recoverIdlessAdId, restartDelaySeconds, rootUrl, saveAdConfig, scrollPageDown, waitForConfirmation, waitForImageUpload, }) {
+export async function publishAdForm(controller, ad, { adConfig, adFile, autoRestart, captchaDetectionTimeout, confirmationTimeout, dismissConsentBanner, imageUploadTimeout, mode = AdUpdateStrategy.Replace, now = () => new Date(), onManualCaptcha, onPaymentForm, quickDomTimeout, recoverAdId, recoverIdlessAdId, restartDelaySeconds, rootUrl, saveAdConfig, saveDraft = false, scrollPageDown, waitForConfirmation, waitForImageUpload, }) {
+    if (saveDraft && ((ad.id ?? null) !== null || mode !== AdUpdateStrategy.Replace)) {
+        throw new Error("saveDraft works only for new ads without an ID");
+    }
     await controller.webOpen(publishFormUrl(rootUrl, ad, mode), { reloadIfAlreadyOpen: true });
     if (dismissConsentBanner) {
         await dismissConsentBanner();
@@ -64,6 +67,14 @@ export async function publishAdForm(controller, ad, { adConfig, adFile, autoRest
         scrollPageDown,
     });
     await setDeferredTitleField(controller, ad);
+    if (saveDraft) {
+        // A draft is not published: no ID, timestamps, or hash in the ad config.
+        const draft = await saveDraftForm(controller, {
+            confirmationTimeout,
+            waitForConfirmation,
+        });
+        return { adConfig, adId: null, draft, removedImageCount };
+    }
     const adId = await submitAdForm(controller, ad, {
         configuredAdId: ad.id,
         confirmationTimeout,

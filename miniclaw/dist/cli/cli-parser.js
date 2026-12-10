@@ -29,6 +29,7 @@ export function parseArgs(argv) {
         logfileArg: null,
         workspaceMode: null,
         keepOldAds: false,
+        saveDraft: false,
         allowLiveBrowser: false,
         manualActionTimeout: DEFAULT_MANUAL_ACTION_TIMEOUT,
         output: "text",
@@ -48,6 +49,10 @@ export function parseArgs(argv) {
         }
         if (arg === "--keep-old") {
             parsed.keepOldAds = true;
+            continue;
+        }
+        if (arg === "--save-draft") {
+            parsed.saveDraft = true;
             continue;
         }
         if (arg === "--allow-live-browser") {
@@ -130,7 +135,30 @@ export function isValidAdsSelector(selector, validKeywords) {
 function selectorError(selector, validValues) {
     return `Invalid --ads selector: "${selector}". Valid values: ${validValues}.`;
 }
+function saveDraftError(parsed) {
+    if (parsed.command !== "publish") {
+        return "Invalid --save-draft: supported only for publish.";
+    }
+    if (parsed.adFileOverrides.length === 0) {
+        return "Invalid --save-draft: select the ads explicitly with --ad-file.";
+    }
+    if (parsed.adsSelectorExplicit) {
+        return "Invalid --save-draft: cannot be combined with --ads or --force.";
+    }
+    return null;
+}
 export function prepareCommand(parsed) {
+    if (parsed.saveDraft) {
+        const error = saveDraftError(parsed);
+        return {
+            command: parsed.command,
+            // every --ad-file ad, inactive ones included
+            adsSelector: error ? parsed.adsSelector : "all",
+            adsSelectorExplicit: parsed.adsSelectorExplicit,
+            ok: error === null,
+            error,
+        };
+    }
     let adsSelector = parsed.adsSelector;
     let validKeywords = null;
     let defaultSelector = null;

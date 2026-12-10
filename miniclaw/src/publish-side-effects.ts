@@ -134,6 +134,8 @@ export interface CreateBrowserPublishUpdateSideEffectsOptions
     adFile: string,
     adConfig: Record<string, unknown>,
   ) => Promise<void>;
+  // publishAd stores a site draft instead of publishing
+  saveDraft?: boolean;
   session?: BrowserSession;
   sessionTimeout?: number;
   strictPublishedAds?: boolean;
@@ -171,14 +173,35 @@ async function runPublishForm(
     publishAdFormImpl,
     rootUrl,
     saveAdConfig,
+    saveDraft = false,
   }: {
     formOptions: BrowserPublishFormOptions;
     now: () => Date;
     publishAdFormImpl: CreateBrowserPublishUpdateSideEffectsOptions["publishAdFormImpl"];
     rootUrl: string;
     saveAdConfig: CreateBrowserPublishUpdateSideEffectsOptions["saveAdConfig"];
+    saveDraft?: boolean;
   },
 ): Promise<void> {
+  if (saveDraft) {
+    const result = await (publishAdFormImpl ?? publishAdForm)(
+      controller,
+      context.ad,
+      {
+        ...formOptions,
+        adFile: context.adFile,
+        mode,
+        now,
+        rootUrl,
+        saveDraft: true,
+      },
+    );
+    console.error(
+      `Draft saved for ${context.relativePath}; ` +
+        `final page path: ${result.draft?.path || "unknown"}`,
+    );
+    return;
+  }
   applyAutoPriceReduction(context.ad as unknown as AdLike, {
     mode,
     now: now(),
@@ -237,6 +260,7 @@ export async function createBrowserPublishUpdateSideEffects(
     paginationInitialTimeout,
     rootUrl = "https://www.kleinanzeigen.de",
     saveAdConfig = saveDataFile,
+    saveDraft = false,
     session,
     sessionTimeout,
     strictPublishedAds = false,
@@ -401,6 +425,7 @@ export async function createBrowserPublishUpdateSideEffects(
         publishAdFormImpl,
         rootUrl,
         saveAdConfig,
+        saveDraft,
       },
     ),
     updateAd: (context) => runPublishForm(

@@ -27,7 +27,20 @@ async function waitForPublishingResult(controller, timeout) {
     } while (Date.now() < deadline);
     throw new TimeoutError("Publishing result was not confirmed");
 }
-async function runPublishForm(controller, context, mode, { formOptions, now, publishAdFormImpl, rootUrl, saveAdConfig, }) {
+async function runPublishForm(controller, context, mode, { formOptions, now, publishAdFormImpl, rootUrl, saveAdConfig, saveDraft = false, }) {
+    if (saveDraft) {
+        const result = await (publishAdFormImpl ?? publishAdForm)(controller, context.ad, {
+            ...formOptions,
+            adFile: context.adFile,
+            mode,
+            now,
+            rootUrl,
+            saveDraft: true,
+        });
+        console.error(`Draft saved for ${context.relativePath}; ` +
+            `final page path: ${result.draft?.path || "unknown"}`);
+        return;
+    }
     applyAutoPriceReduction(context.ad, {
         mode,
         now: now(),
@@ -61,7 +74,7 @@ async function runPublishForm(controller, context, mode, { formOptions, now, pub
         saveAdConfig,
     });
 }
-export async function createBrowserPublishUpdateSideEffects(config, { allowLiveBrowser = false, command = "browser", configPath, controller, diagnosticsDir, driver, loginBeforeCommands = true, loginOptions, logFilePath, now = () => new Date(), publishingResultTimeout, paginationFollowUpTimeout, paginationInitialTimeout, rootUrl = "https://www.kleinanzeigen.de", saveAdConfig = saveDataFile, session, sessionTimeout, strictPublishedAds = false, timingCollector, webControllerOptions, workspaceBrowserProfileDir = null, publishAdFormImpl, ...formOptions } = {}) {
+export async function createBrowserPublishUpdateSideEffects(config, { allowLiveBrowser = false, command = "browser", configPath, controller, diagnosticsDir, driver, loginBeforeCommands = true, loginOptions, logFilePath, now = () => new Date(), publishingResultTimeout, paginationFollowUpTimeout, paginationInitialTimeout, rootUrl = "https://www.kleinanzeigen.de", saveAdConfig = saveDataFile, saveDraft = false, session, sessionTimeout, strictPublishedAds = false, timingCollector, webControllerOptions, workspaceBrowserProfileDir = null, publishAdFormImpl, ...formOptions } = {}) {
     const timeouts = config.timeouts;
     const resolvedFormOptions = {
         ...formOptions,
@@ -169,6 +182,7 @@ export async function createBrowserPublishUpdateSideEffects(config, { allowLiveB
             publishAdFormImpl,
             rootUrl,
             saveAdConfig,
+            saveDraft,
         }),
         updateAd: (context) => runPublishForm(activeController, context, AdUpdateStrategy.Modify, {
             formOptions: resolvedFormOptions,

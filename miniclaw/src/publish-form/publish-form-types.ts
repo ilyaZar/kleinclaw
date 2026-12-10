@@ -112,6 +112,11 @@ export interface SubmitAdOptions {
   ) => Promise<void>;
 }
 
+export interface SaveDraftResult {
+  // location.pathname after the draft was saved
+  path: string;
+}
+
 export interface PublishAdFormOptions
   extends UploadImagesOptions, CaptchaOptions, SubmitAdOptions {
   adConfig?: Record<string, unknown>;
@@ -120,6 +125,8 @@ export interface PublishAdFormOptions
   mode?: AdUpdateStrategy;
   now?: () => Date;
   rootUrl: string;
+  // fill the form, then store a site draft instead of publishing; new ads only
+  saveDraft?: boolean;
   saveAdConfig?: (
     adFile: string,
     adConfig: Record<string, unknown>,
@@ -128,6 +135,8 @@ export interface PublishAdFormOptions
 
 export interface PublishAdFormResult {
   adConfig?: Record<string, unknown>;
-  adId: number;
+  // null when the form was saved as a draft
+  adId: number | null;
+  draft?: SaveDraftResult;
   removedImageCount: number;
 }

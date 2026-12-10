@@ -15,6 +15,7 @@ export function parsedArgs(overrides = {}) {
     logfileArg: null,
     workspaceMode: null,
     keepOldAds: false,
+    saveDraft: false,
     allowLiveBrowser: false,
     ...overrides,
   };

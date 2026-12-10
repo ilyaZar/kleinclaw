@@ -288,6 +288,13 @@ export const IDLESS_SUCCESS_PAGE_SCRIPT = String.raw`() => {
   return Boolean(document.body) && text(document.body).includes("Geschafft!") && hasManageAdsControl;
 }`;
 
+// Page path and whether the visible text confirms a saved draft.
+export const DRAFT_SAVED_PAGE_SCRIPT = String.raw`() => {
+  const body = document.body;
+  const text = body ? (body.innerText ?? body.textContent ?? "").replace(/\s+/g, " ") : "";
+  return { path: location.pathname, saved: /Entwurf.{0,40}gespeichert/i.test(text) };
+}`;
+
 // Visible field errors of the ad form, as "label: message", without reading
 // field values. Covers aria-invalid/:invalid fields with their
 // aria-errormessage/aria-describedby texts, adjacent statuses, and every

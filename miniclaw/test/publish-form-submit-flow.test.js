@@ -9,6 +9,7 @@ import { submitAdForm } from "../dist/publish-form/publish-form-submit-flow.js";
 import { recoverNewPublishedAdId } from "../dist/published-ads.js";
 import {
   callPageScript,
+  DRAFT_SAVED_PAGE_SCRIPT,
   FORM_VALIDATION_ERRORS_SCRIPT,
   IDLESS_SUCCESS_PAGE_SCRIPT,
 } from "../dist/web/page-scripts.js";
@@ -165,6 +166,15 @@ describe("miniclaw submit page scripts", () => {
     assert.equal(success(callPageScript(IDLESS_SUCCESS_PAGE_SCRIPT)), true);
     const form = page("<h1>Anzeige aufgeben</h1>");
     assert.equal(form(callPageScript(IDLESS_SUCCESS_PAGE_SCRIPT)), false);
+  });
+
+  it("detects a saved-draft text and reports the page path", () => {
+    const saved = page("<p>Dein Entwurf wurde gespeichert.</p>");
+    const result = saved(callPageScript(DRAFT_SAVED_PAGE_SCRIPT));
+    assert.equal(result.saved, true);
+    assert.equal(typeof result.path, "string");
+    const form = page("<button><span>Entwurf speichern</span></button>");
+    assert.equal(form(callPageScript(DRAFT_SAVED_PAGE_SCRIPT)).saved, false);
   });
 
   it("reads visible field errors with their labels", () => {

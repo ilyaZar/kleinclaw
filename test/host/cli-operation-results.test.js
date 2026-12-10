@@ -61,6 +61,51 @@ describe("operation results", () => {
     await assert.rejects(() => fs.stat(marker), /ENOENT/);
   });
 
+  it("saves a scoped inactive ad as a site draft", async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "kleinclaw-draft-"));
+    const { adDir, adRoot, configPath } = await writeScopedAdFixture(
+      tmp,
+      "active: false\ntitle: Schreibtischlampe aus Metall\n",
+    );
+    const argvFile = path.join(tmp, "argv.json");
+    const mockCli = await writeExecutableMockScript(
+      path.join(tmp, "mock-cli.mjs"),
+      [
+        "#!/usr/bin/env node",
+        "import fs from 'node:fs';",
+        `fs.writeFileSync(${JSON.stringify(argvFile)}, JSON.stringify(process.argv.slice(2)));`,
+        mockResultLine("publish", "succeeded", {
+          counts: { changed: 1, failed: 0, total: 1 },
+          savedDrafts: 1,
+        }),
+        "process.exit(0);",
+      ],
+    );
+
+    const result = await runKleinanzeigenOperation(
+      "publish",
+      { confirm: true, saveDraft: true, adDirectories: [adDir] },
+      withMockMiniclawScript(mockCli, { configPath, adRoots: [adRoot] }),
+    );
+
+    assert.equal(result.ok, true);
+    assert.equal(result.outcome.savedDrafts, 1);
+    assert.match(result.outcome.summary, /site draft/);
+    const argv = JSON.parse(await fs.readFile(argvFile, "utf8"));
+    assert.ok(argv.includes("--save-draft"));
+    assert.ok(argv.some((arg) => arg.startsWith("--ad-file=")));
+    assert.ok(!argv.some((arg) => arg.startsWith("--ads=")));
+
+    await assert.rejects(
+      () => runKleinanzeigenOperation(
+        "publish",
+        { confirm: true, saveDraft: true },
+        withMockMiniclawScript(mockCli, { configPath, adRoots: [adRoot] }),
+      ),
+      /saveDraft requires adConfigPaths or adDirectories/,
+    );
+  });
+
   it("rejects a success envelope when the process exits nonzero", async () => {
     const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "kleinclaw-outcome-"));
     const { adDir, adRoot, configPath } = await writeScopedAdFixture(tmp);

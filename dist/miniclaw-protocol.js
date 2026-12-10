@@ -77,6 +77,12 @@ function parseStringArray(value) {
     }
     return value;
 }
+function parseSavedDrafts(value) {
+    if (!isNonNegativeInteger(value)) {
+        throw new Error("invalid savedDrafts");
+    }
+    return value;
+}
 export function parseMiniclawResult(stdout, expectedCommand, transport) {
     try {
         const value = JSON.parse(stdout.trim());
@@ -91,6 +97,9 @@ export function parseMiniclawResult(stdout, expectedCommand, transport) {
             command: value.command,
             status: String(value.status),
             counts: parseCounts(value.counts),
+            ...(value.savedDrafts === undefined
+                ? {}
+                : { savedDrafts: parseSavedDrafts(value.savedDrafts) }),
             diagnostics: parseDiagnostics(value.diagnostics),
             version: typeof value.version === "string" ? value.version : undefined,
             commands: parseStringArray(value.commands),

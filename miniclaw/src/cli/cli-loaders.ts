@@ -19,6 +19,19 @@ export interface LoadedDownloadCommand {
   savedAds: LoadedAd[];
 }
 
+// --save-draft takes every --ad-file ad, inactive ones included, but only
+// new ads: a draft of an ad with an ID would duplicate it.
+export function assertSaveDraftAds(ads: readonly LoadedAd[]): void {
+  const withId = ads.filter((loadedAd) => (loadedAd.ad.id ?? null) !== null);
+  if (withId.length) {
+    throw new Error(
+      "Invalid --save-draft selection: only new ads without an ID can be " +
+        `saved as drafts; ${withId.map((loadedAd) =>
+          `${loadedAd.relativePath} has ID ${loadedAd.ad.id}`).join(", ")}.`,
+    );
+  }
+}
+
 export async function loadSideEffectAds(
   parsed: ParsedArgs,
 ): Promise<LoadedSideEffectAds> {
@@ -29,7 +42,11 @@ export async function loadSideEffectAds(
     selector: parsed.adsSelector,
     adFileOverrides: parsed.adFileOverrides,
     excludeAdsWithId: true,
+    ...(parsed.saveDraft ? { ignoreInactive: false } : {}),
   });
+  if (parsed.saveDraft) {
+    assertSaveDraftAds(ads);
+  }
   return { ads, config };
 }
 

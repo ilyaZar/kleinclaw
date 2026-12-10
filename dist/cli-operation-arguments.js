@@ -100,6 +100,21 @@ export function buildKleinanzeigenArgs(operation, params = {}, config = {}) {
     if (["verify", "diagnose"].includes(operation)) {
         return args;
     }
+    const saveDraft = operation === "publish" &&
+        normalizeBoolean(params.saveDraft, "saveDraft") === true;
+    if (saveDraft) {
+        if (params.adIds !== undefined ||
+            params.selector !== undefined ||
+            params.selectors !== undefined ||
+            params.keepOld !== undefined) {
+            throw new Error("saveDraft cannot be combined with adIds, selector, selectors, or keepOld");
+        }
+        if (!Array.isArray(config.adFileOverrides) || config.adFileOverrides.length === 0) {
+            throw new Error("saveDraft requires adConfigPaths or adDirectories");
+        }
+        args.push("--save-draft");
+        return args;
+    }
     const adIds = normalizeAdIds(params.adIds);
     if (adIds && (params.selector !== undefined || params.selectors !== undefined)) {
         throw new Error("adIds cannot be combined with selectors");

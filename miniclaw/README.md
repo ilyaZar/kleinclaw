@@ -40,6 +40,9 @@ update, delete, and extend can change live listings. Use `--ad-file <PATH>`
 more than once to limit commands that operate on local listing files. Download
 targets remote listings with `--ads`; `--ad-file` only affects saved-local
 comparison for selector `new` and does not select remote downloads.
+`publish --save-draft --ad-file <PATH>` fills the form for new ads (inactive
+ones included) and clicks "Entwurf speichern" instead of publishing; the JSON
+result adds `savedDrafts`.
 
 Run `miniclaw help` for the complete command and option reference.
 

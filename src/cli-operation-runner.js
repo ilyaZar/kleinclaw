@@ -21,19 +21,22 @@ function buildOperationOutcome(operation, parsed) {
       summary: "miniclaw returned invalid structured output",
     };
   }
-  const { counts, status } = parsed.result;
+  const { counts, savedDrafts, status } = parsed.result;
   const success = status === "succeeded" || status === "no_op";
   return {
     success,
     status,
     summary: status === "no_op"
       ? "miniclaw completed successfully with no matching ads to change"
+      : status === "succeeded" && savedDrafts !== undefined
+      ? `${operation} saved ${savedDrafts} site draft(s) without publishing`
       : status === "succeeded"
       ? `${operation} completed successfully`
       : status === "partial_failure"
       ? `${operation} completed with failed items`
       : `${operation} failed`,
     ...(counts ? { counts } : {}),
+    ...(savedDrafts !== undefined ? { savedDrafts } : {}),
   };
 }
 
@@ -167,6 +170,11 @@ export async function runKleinanzeigenOperation(operation, params = {}, config =
   await assertConfiguredFiles(baseCliConfig);
   requireConfirmed(operation, params);
   const requestedScopedAdConfigPaths = await resolveScopedAdConfigPaths(params, config);
+  // Drafts need an explicit file scope and may be inactive.
+  const saveDraft = operation === "publish" && params.saveDraft === true;
+  if (saveDraft && !requestedScopedAdConfigPaths.length) {
+    throw new Error("saveDraft requires adConfigPaths or adDirectories");
+  }
   const adIdScopedAdConfigPaths = requestedScopedAdConfigPaths.length
     ? []
     : await resolveAdIdScopedAdConfigPaths(
@@ -177,7 +185,7 @@ export async function runKleinanzeigenOperation(operation, params = {}, config =
   const scopedAdConfigPaths = requestedScopedAdConfigPaths.length
     ? requestedScopedAdConfigPaths
     : adIdScopedAdConfigPaths;
-  if (operation === "publish" && scopedAdConfigPaths.length > 0) {
+  if (operation === "publish" && !saveDraft && scopedAdConfigPaths.length > 0) {
     const inactiveAds = await inactiveScopedPublishAds(scopedAdConfigPaths, config);
     if (inactiveAds.length) {
       const preflightCliConfig = {

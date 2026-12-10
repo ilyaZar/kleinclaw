@@ -5,7 +5,7 @@ import { saveDataFile } from "../io.js";
 import { isNumericIdSelector } from "../ad-selector.js";
 import { runPublishAdsBatch, runUpdateAdsBatch, } from "../publish-orchestration.js";
 import { ensureDirectory } from "../workspace.js";
-import { deleteDoneMessage, downloadDoneMessage, extendDoneMessage, noAdsMessage, setCountResult, sideEffectDoneMessage, } from "./cli-messages.js";
+import { deleteDoneMessage, downloadDoneMessage, extendDoneMessage, noAdsMessage, saveDraftDoneMessage, setCountResult, sideEffectDoneMessage, } from "./cli-messages.js";
 import { loadDownloadCommand, loadSideEffectAds, } from "./cli-loaders.js";
 async function loadInjectedSideEffectContext(parsed, sideEffects, loaded) {
     const { ads, config } = loaded ?? await loadSideEffectAds(parsed);
@@ -38,26 +38,36 @@ export async function runInjectedPublishUpdateCommand(parsed, sideEffects, loade
         return 0;
     }
     const { ads, config, publishedAds } = loadedContext;
+    const saveDraft = parsed.command === "publish" && parsed.saveDraft;
     const commonOptions = {
         captureError: sideEffects.captureError,
         publishedAds,
         sleep: sideEffects.sleep,
-        waitForPublishingResult: sideEffects.waitForPublishingResult,
+        // a draft is not published, so there is no result to wait for
+        waitForPublishingResult: saveDraft
+            ? undefined
+            : sideEffects.waitForPublishingResult,
     };
     const result = parsed.command === "publish"
         ? await runPublishAdsBatch(ads, {
             ...commonOptions,
-            deleteAd: sideEffects.deleteAd,
+            // a draft never replaces or deletes published ads
+            deleteAd: saveDraft ? undefined : sideEffects.deleteAd,
             deleteOldAds: config.publishing.deleteOldAds,
             deleteOldAdsByTitle: config.publishing.deleteOldAdsByTitle,
-            keepOldAds: parsed.keepOldAds,
+            keepOldAds: saveDraft || parsed.keepOldAds,
             publishAd: sideEffects.publishAd,
         })
         : await runUpdateAdsBatch(ads, {
             ...commonOptions,
             publishAd: sideEffects.updateAd,
         });
-    setCountResult(parsed, result.succeeded, result.failed, result.succeeded + result.failed, sideEffectDoneMessage(parsed.command, result.succeeded, result.failed));
+    setCountResult(parsed, result.succeeded, result.failed, result.succeeded + result.failed, saveDraft
+        ? saveDraftDoneMessage(result.succeeded, result.failed)
+        : sideEffectDoneMessage(parsed.command, result.succeeded, result.failed));
+    if (saveDraft && parsed.result) {
+        parsed.result.savedDrafts = result.succeeded;
+    }
     return 0;
 }
 export function hasInjectedDeleteHandlers(command, sideEffects) {

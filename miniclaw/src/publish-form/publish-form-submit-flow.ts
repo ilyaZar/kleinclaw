@@ -9,12 +9,14 @@ import { isRecord } from "../value-guards.js";
 import { By, Is, TimeoutError } from "../web-primitives.js";
 import {
   callPageScript,
+  DRAFT_SAVED_PAGE_SCRIPT,
   FORM_VALIDATION_ERRORS_SCRIPT,
   IDLESS_SUCCESS_PAGE_SCRIPT,
 } from "../web/page-scripts.js";
 import {
   CAPTCHA_IFRAME_SELECTOR,
   CONFIRMATION_URL_FRAGMENT,
+  DRAFT_BUTTON_XPATH,
   IMPRINT_GUIDANCE_SUBMIT_ID,
   NO_IMAGE_HINT_BUTTON_XPATH,
   PAYMENT_FORM_ID,
@@ -34,6 +36,7 @@ import {
   type CaptchaOptions,
   type PublishingFormController,
   type PublishingImagesAd,
+  type SaveDraftResult,
   type SubmitAdOptions,
 } from "./publish-form-types.js";
 
@@ -333,6 +336,79 @@ export async function submitAdForm(
     );
   }
   return recovered;
+}
+
+async function draftPageState(
+  controller: Pick<PublishingFormController, "webExecute">,
+): Promise<{ path: string; saved: boolean }> {
+  try {
+    const state = await controller.webExecute(callPageScript(DRAFT_SAVED_PAGE_SCRIPT));
+    if (isRecord(state)) {
+      return { path: String(state.path ?? ""), saved: state.saved === true };
+    }
+  } catch (error) {
+    if (!(error instanceof TimeoutError)) {
+      throw error;
+    }
+  }
+  return { path: "", saved: false };
+}
+
+// Clicks "Entwurf speichern" instead of submitting. The draft counts as
+// saved when the page leaves the form or shows an "Entwurf ... gespeichert"
+// text; form errors fail like a submit. A timeout is not retried, since a
+// draft may already exist.
+export async function saveDraftForm(
+  controller: Pick<
+    PublishingFormController,
+    "webClick" | "webExecute" | "webSleep"
+  >,
+  options: Pick<SubmitAdOptions, "confirmationTimeout" | "waitForConfirmation"> = {},
+): Promise<SaveDraftResult> {
+  const { confirmationTimeout = 30 } = options;
+  // A saved-draft text already on the form page proves nothing.
+  const before = await draftPageState(controller);
+  const formPath = before.path;
+  await controller.webClick(By.XPATH, DRAFT_BUTTON_XPATH);
+
+  const state = { errors: [] as string[], path: formPath, saved: false };
+  try {
+    state.errors = await formValidationErrors(controller);
+    if (state.errors.length === 0) {
+      const settled = async () => {
+        const page = await draftPageState(controller);
+        state.path = page.path || state.path;
+        if (
+          (page.saved && !before.saved) ||
+          (page.path !== "" && page.path !== formPath)
+        ) {
+          state.saved = true;
+          return true;
+        }
+        state.errors = await formValidationErrors(controller);
+        return state.errors.length > 0;
+      };
+      if (options.waitForConfirmation) {
+        await options.waitForConfirmation(settled, { timeout: confirmationTimeout });
+      } else {
+        await waitForCondition(controller, settled, confirmationTimeout);
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof TimeoutError)) {
+      throw error;
+    }
+    throw new PublishSubmissionUncertainError(
+      `draft save was not confirmed within ${confirmationTimeout}s ` +
+        `(page path: ${state.path || "unknown"}); check the drafts in the ` +
+        "Kleinanzeigen profile before retrying",
+    );
+  }
+
+  if (state.errors.length > 0) {
+    throw new AdFormValidationError(state.errors);
+  }
+  return { path: state.path };
 }
 
 export async function checkPublishingResult(

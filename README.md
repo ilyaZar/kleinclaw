@@ -410,8 +410,31 @@ Operation tool fields:
   ad inputs. For download, these fields only affect saved-local comparison for
   selector `new`; use `adIds` to select remote downloads.
 - `keepOld`: publish-only `true`/`false`; keeps old ads during republication.
+- `saveDraft`: publish-only `true`; see [Site drafts](#site-drafts).
 
 Do not mix selectors with explicit ad IDs.
+
+### Site drafts
+
+`kleinanzeigen_publish` with `saveDraft: true` (miniclaw `publish --save-draft`)
+fills the posting form like a new publish, then clicks "Entwurf speichern"
+instead of "Anzeige aufgeben". Kleinanzeigen keeps up to 5 drafts per account
+for 60 days in the profile. The ad is not published: miniclaw writes no ID,
+timestamps, or content hash, deletes no old ads, and does not wait for a
+publishing result.
+
+It needs an explicit scope (`adDirectories` or `adConfigPaths`; miniclaw
+`--ad-file`), includes inactive ads of that scope, works only for new ads
+without an `id`, and cannot be combined with `adIds`, `selector(s)`, or
+`keepOld`. `confirm: true` and approval stay as for publish. The structured
+result adds `savedDrafts`. The draft counts as saved when the page leaves the
+form or shows an "Entwurf ... gespeichert" text; the final page path goes to
+stderr. An unconfirmed draft fails without retry, so check the profile drafts
+before trying again.
+
+```json
+{ "confirm": true, "saveDraft": true, "adDirectories": ["drafts/lamp"] }
+```
 
 ## OpenClaw and tool-call JSON
 
